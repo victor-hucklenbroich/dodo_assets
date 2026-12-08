@@ -17,6 +17,10 @@
     COM measured) and the soles (the 10 mm sole pads aren't fitted: foot_sole_*
     are massless frames on the foot's underside, the foot boxes end there).
     See ../README.md, "Mass and centre of mass".
+    2026-12-08: NOT the export any more for the hips' joint damping (hip_*,
+    upper_leg_*): 0.22 Nm s/rad, the Damiao motors' own viscous damping (each
+    reports it over CAN, register 11, x 40^2 at the joint: 0.22-0.30 on the four;
+    the lowest is used). The knees and ankles keep the export's 0.01.
     2026-11-03: ../mjcf/dodo_daimao.xml is the MJCF equivalent of this file;
     `python3 scripts/check_models.py` checks that the two (and ../imu_mount.json)
     agree. Keep them in sync when editing either.
@@ -92,7 +96,7 @@
     <child link="hip_right" />
     <axis xyz="1 0 0" />
     <limit lower="-0.35" upper="0.35" effort="27" velocity="6" />
-    <dynamics damping="0.01" friction="0.0" />
+    <dynamics damping="0.22" friction="0.0" />
   </joint>
 
   <link name="upper_leg_right">
@@ -130,7 +134,7 @@
     <child link="upper_leg_right" />
     <axis xyz="0 1 0" />
     <limit lower="-1.57" upper="1.57" effort="27" velocity="6" />
-    <dynamics damping="0.01" friction="0.0" />
+    <dynamics damping="0.22" friction="0.0" />
   </joint>
 
   <link name="lower_leg_right">
@@ -264,7 +268,7 @@
     <child link="hip_left" />
     <axis xyz="1 0 0" />
     <limit lower="-0.35" upper="0.35" effort="27" velocity="6" />
-    <dynamics damping="0.01" friction="0.0" />
+    <dynamics damping="0.22" friction="0.0" />
   </joint>
 
   <link name="upper_leg_left">
@@ -302,7 +306,7 @@
     <child link="upper_leg_left" />
     <axis xyz="0 1 0" />
     <limit lower="-1.57" upper="1.57" effort="27" velocity="6" />
-    <dynamics damping="0.01" friction="0.0" />
+    <dynamics damping="0.22" friction="0.0" />
   </joint>
 
   <link name="lower_leg_left">

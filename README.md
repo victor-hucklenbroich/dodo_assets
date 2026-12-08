@@ -63,7 +63,10 @@ order for a policy's actions.
 | 3 | `foot_right` | ankle pitch | y | −1.05 … 1.57 | 9 |
 | 4–7 | `hip_left`, `upper_leg_left`, `lower_leg_left`, `foot_left` | same as 0–3 | | | |
 
-Every joint has a 6 rad/s velocity limit and 0.01 Nm·s/rad damping in the URDF.
+Every joint has a 6 rad/s velocity limit in the URDF. Its joint damping is
+0.22 Nm·s/rad at the hips (`hip_*`, `upper_leg_*`), the motors' own, measured (see
+[Scene](#scene-mjcfscenexml)), and 0.01 Nm·s/rad at the knees and ankles, from the
+CAD export.
 Link and joint names are the same in the URDF and the MJCF (each joint is named
 after the link it moves).
 
@@ -201,7 +204,10 @@ ratio²*, as mjlab's robot models compute it.
   kg·m² and 40, so 0.027–0.028 kg·m² at the joint, set in `dodo_daimao.xml`'s
   `hip` and `upper_leg` joint classes. Their phase resistance and inductance
   match the motor manual, so the registers are in SI units. For comparison,
-  mjlab's model of the DM-4340 uses 0.032 kg·m².
+  mjlab's model of the DM-4340 uses 0.032 kg·m². The motors also report their
+  viscous damping (register 11): × 40² it is 0.22–0.30 Nm·s/rad at the joint. The
+  URDF and the MJCF use the lowest, 0.22, as the hips' joint damping (the export
+  had 0.01).
 * **Knees and ankles: a placeholder** in `scene.xml`, of the same order as a
   Unitree Go1 hip motor's reflected inertia (0.004 kg·m² in mjlab's Go1 model).
   T-Motor publishes no rotor inertia for the MN4004. An estimate from its size and
@@ -311,8 +317,9 @@ measures the reaction to gravity, not gravity itself.
   sensing and rewards.
 * **Model accuracy.** The total mass and the whole-robot COM are measured (see
   [Mass and centre of mass](#mass-and-centre-of-mass)). The body's COM height and
-  inertia are estimates, the legs' masses and inertias come from CAD, and the joint
-  damping (0.01) and zero friction come from the export. Randomise mass, COM,
+  inertia are estimates, the legs' masses and inertias come from CAD, and the
+  knees' and ankles' joint damping (0.01) and the zero friction come from the
+  export. The hips' damping and armature are measured. Randomise mass, COM,
   inertia, friction, gains, armature and latency during training.
 * **Default pose.** Train around `stand`, the pose the robot stands in under PD.
   `home` tips over backwards on the real robot.

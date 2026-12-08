@@ -25,7 +25,9 @@
         DM-J4340P reports its own rotor inertia and gear ratio over CAN
         (registers 12 and 20): 1.68-1.78e-5 kg m^2 x 40^2 = 0.027-0.028 on all
         four (2026-12-08, read with dodo_rl_hardware_S26's tools/damiao_probe.py).
-        The URDF has no armature field.
+        The URDF has no armature field. (Their joint damping, 0.22 Nm s/rad, is
+        the motors' own viscous damping, register 11, x 40^2; it is in the URDF
+        too.)
     Not representable: the URDF velocity limit (6 rad/s on every joint).
 
     Not part of the robot description, so set by whoever simulates it (as in the
@@ -54,13 +56,13 @@
   <default>
     <default class="dodo">
       <joint damping="0.01" frictionloss="0"/>
-      <!-- URDF joint groups, same for left and right. The hips' armature is
-           measured (header); the URDF has none. -->
+      <!-- URDF joint groups, same for left and right. The hips' armature and
+           damping are measured (header); the URDF has no armature. -->
       <default class="hip">
-        <joint axis="1 0 0" range="-0.35 0.35" actuatorfrcrange="-27 27" armature="0.028"/>
+        <joint axis="1 0 0" range="-0.35 0.35" actuatorfrcrange="-27 27" armature="0.028" damping="0.22"/>
       </default>
       <default class="upper_leg">
-        <joint axis="0 1 0" range="-1.57 1.57" actuatorfrcrange="-27 27" armature="0.028"/>
+        <joint axis="0 1 0" range="-1.57 1.57" actuatorfrcrange="-27 27" armature="0.028" damping="0.22"/>
       </default>
       <default class="lower_leg">
         <joint axis="0 1 0" range="-3.1416 1.3963" actuatorfrcrange="-9 9"/>
