@@ -168,10 +168,13 @@ number copied from the URDF. It adds:
 * the visual meshes (geom group 2; MuJoCo's URDF import drops them);
 * names for the collision boxes, `<link>_collision` (geom group 3);
 * an `imu` site in `imu_link` with three sensors, `imu_gyro`, `imu_acc` and
-  `imu_quat` (see [IMU](#imu)).
+  `imu_quat` (see [IMU](#imu));
+* the hips' measured motor armature, 0.028 kg·m² on hip roll and hip pitch (the
+  URDF has no armature field; see [Scene](#scene-mjcfscenexml)).
 
-It has no actuators and no motor armature, like the URDF. These are simulation
-choices: set them in your framework's actuator configuration, as mjlab does.
+It has no actuators, like the URDF, and no armature on the knees and ankles,
+whose motors aren't measured. These are simulation choices: set them in your
+framework's actuator configuration, as mjlab does.
 
 ### Scene: `mjcf/scene.xml`
 
@@ -183,15 +186,27 @@ alone keeps the robot standing:
 |---|---|---|---|---|
 | kp [Nm/rad] | 150 | 150 | 50 | 50 |
 | kd [Nm·s/rad] | 1.5 | 1.5 | 0.8 | 0.8 |
-| armature [kg·m²] | 0.005 | 0.005 | 0.005 | 0.005 |
+| armature [kg·m²] | 0.028 (measured) | 0.028 (measured) | 0.005 (placeholder) | 0.005 (placeholder) |
 
 The actuators are MuJoCo position actuators: `force = kp (ctrl − q) − kd q̇`,
 clamped to the effort limit, where `ctrl` is the joint target in rad. In the
 viewer, the sliders of the right-hand "Control" panel set these targets.
 
-The armature is a **placeholder**, of the same order as a Unitree Go1 hip motor's
-reflected inertia (0.004 kg·m² in mjlab's Go1 model). Replace it with *rotor inertia × gear ratio²* from the Dodo motors'
-datasheets.
+The armature is the motor's reflected rotor inertia, *rotor inertia × gear
+ratio²*, as mjlab's robot models compute it.
+
+* **Hips: measured.** Each Damiao DM-J4340P reports its own rotor inertia and
+  gear ratio over CAN (registers 12 and 20, read with dodo_rl_hardware_S26's
+  `tools/damiao_probe.py --params`, 2026-12-08). All four read 1.68–1.78 × 10⁻⁵
+  kg·m² and 40, so 0.027–0.028 kg·m² at the joint, set in `dodo_daimao.xml`'s
+  `hip` and `upper_leg` joint classes. Their phase resistance and inductance
+  match the motor manual, so the registers are in SI units. For comparison,
+  mjlab's model of the DM-4340 uses 0.032 kg·m².
+* **Knees and ankles: a placeholder** in `scene.xml`, of the same order as a
+  Unitree Go1 hip motor's reflected inertia (0.004 kg·m² in mjlab's Go1 model).
+  T-Motor publishes no rotor inertia for the MN4004. An estimate from its size and
+  weight (a 15–20 g rotor at ~21 mm radius, through 25.6:1 at the knee and 28.5:1
+  at the ankle) gives about 0.003–0.007 kg·m², the same order.
 
 ## Scripts
 
@@ -280,9 +295,10 @@ measures the reaction to gravity, not gravity itself.
 ## Before training policies: what the model does not tell you
 
 * **No actuator model.** The URDF has no rotor inertia, motor friction or
-  torque–speed curve; the MJCF follows it. `scene.xml` uses a placeholder armature
-  (see above). Genesis applies `default_armature = 0.1` to every joint unless told
-  otherwise, so the upstream training used 0.1. Match the real motors before sim-to-real.
+  torque–speed curve. The MJCF adds only the hips' measured armature; `scene.xml`
+  uses a placeholder for the knees and ankles (see above). Genesis applies
+  `default_armature = 0.1` to every joint unless told otherwise, so the upstream
+  training used 0.1. Match the real motors before sim-to-real.
 * **Gains.** `scene.xml`'s gains are tuned to stand still. The upstream Genesis
   training used kp 35/35/12/14, kd = 0.5·√kp, action scale 0.25 around the `home`
   pose, with the policy at 50 Hz. Neither set is necessarily what the real motor

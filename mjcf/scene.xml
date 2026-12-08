@@ -12,13 +12,17 @@
        as the robot does); a policy has to do the actual balancing. -->
 
   <default>
-    <!-- Motor armature (reflected rotor inertia) for every robot joint. This
-         <default> must precede the <include> to reach the robot's joints.
-         0.005 kg m^2 is a PLACEHOLDER of the order of a Unitree Go1 hip motor;
-         replace it with rotor inertia x gear ratio^2 from the Dodo motors'
-         datasheets. Some armature is needed: with none, the feet (~5e-5 kg m^2
-         about the ankle) are so light that the foot contacts chatter and the
-         robot rocks off its feet under PD control. -->
+    <!-- Motor armature (reflected rotor inertia) for the robot joints that
+         dodo_daimao.xml leaves without one: the knees and ankles. This <default>
+         must precede the <include> to reach them. The hips' armature is measured
+         and set in dodo_daimao.xml's joint classes (0.028 kg m^2).
+         0.005 kg m^2 is a PLACEHOLDER of the order of a Unitree Go1 hip motor.
+         T-Motor publishes no rotor inertia for the MN4004; an estimate from its
+         size and weight (a 15-20 g rotor at ~21 mm radius, x 25.6^2 at the knee,
+         x 28.5^2 at the ankle) gives ~0.003-0.007 kg m^2, so it is the right
+         order. Some armature is needed: with none, the feet (~5e-5 kg m^2 about
+         the ankle) are so light that the foot contacts chatter and the robot
+         rocks off its feet under PD control. -->
     <joint armature="0.005"/>
 
     <!-- PD actuators: force = kp (ctrl - q) - kv qdot, ctrl = joint target

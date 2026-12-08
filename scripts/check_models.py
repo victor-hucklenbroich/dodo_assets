@@ -3,10 +3,13 @@
 
 Both models are compiled with MuJoCo and compared body by body: tree, poses,
 inertials, joints (axis, range, damping, friction, armature, effort limit),
-collision boxes, visual meshes and colours. The IMU frame is checked against
-imu_mount.json; mjcf/scene.xml's armature, PD actuators (order, ranges, effort
-limits, left/right gains) and keyframes (limits, symmetry, feet on the floor)
-against the URDF. Exits non-zero on any mismatch.
+collision boxes, visual meshes and colours. The armature is the one deliberate
+joint difference: the MJCF's hips carry their measured value (HIP_ARMATURE), the
+URDF has no armature field. The IMU frame is checked against imu_mount.json;
+mjcf/scene.xml's armature (the hips' measured, one placeholder for the rest), PD
+actuators (order, ranges, effort limits, left/right gains) and keyframes
+(limits, symmetry, feet on the floor) against the URDF. Exits non-zero on any
+mismatch.
 
     python3 scripts/check_models.py
 """
@@ -26,6 +29,10 @@ SCENE = ROOT / "mjcf" / "scene.xml"
 IMU_JSON = ROOT / "imu_mount.json"
 
 ATOL = 1e-9  # values are copied verbatim, so only float noise is allowed
+# Measured hip roll / hip pitch armature [kg m^2]: the Damiao DM-J4340Ps' own rotor
+# inertia x gear ratio^2 (registers 12 and 20, 2026-12-08). In the MJCF only.
+HIP_ARMATURE = 0.028
+HIP_JOINT_PREFIXES = ("hip_", "upper_leg_")
 errors = []
 
 
@@ -101,7 +108,8 @@ for name in u_joints:
         ("actfrcrange (effort)", urdf.jnt_actfrcrange[ju.id], mjcf.jnt_actfrcrange[jm.id]),
         ("damping", urdf.dof_damping[du], mjcf.dof_damping[dm]),
         ("frictionloss", urdf.dof_frictionloss[du], mjcf.dof_frictionloss[dm]),
-        ("armature", urdf.dof_armature[du], mjcf.dof_armature[dm]),
+        ("armature", HIP_ARMATURE if name.startswith(HIP_JOINT_PREFIXES) else urdf.dof_armature[du],
+         mjcf.dof_armature[dm]),
     ]:
         same = a == b if isinstance(a, str) else close(a, b)
         check(same, f"joint {name}: {field} {a} (URDF) vs {b} (MJCF)")
@@ -178,7 +186,11 @@ check(len(imu_sensors) == 3, f"MJCF: expected gyro/accelerometer/framequat on si
 scene = mujoco.MjModel.from_xml_path(str(SCENE))
 hinge_dofs = [scene.jnt_dofadr[scene.joint(n).id] for n in u_joints]
 arm = scene.dof_armature[hinge_dofs]
-check(np.all(arm > 0) and close(arm, arm[0]), f"scene: joint armature should be one positive value, got {arm}")
+is_hip = np.array([n.startswith(HIP_JOINT_PREFIXES) for n in u_joints])
+check(close(arm[is_hip], HIP_ARMATURE), f"scene: hip armature should be the measured {HIP_ARMATURE}, got {arm[is_hip]}")
+rest = arm[~is_hip]
+check(np.all(rest > 0) and close(rest, rest[0]),
+      f"scene: knee/ankle armature should be one positive value, got {rest}")
 
 
 def mirror(name):
@@ -223,7 +235,7 @@ print(f"URDF {URDF.relative_to(ROOT)}: {urdf.nbody - 1} bodies, {urdf.njnt} join
       f"mass {mujoco.mj_getTotalmass(urdf):.4f} kg")
 print(f"MJCF {MJCF.relative_to(ROOT)}: {mjcf.nbody - 1} bodies, {mjcf.njnt} joints (incl. freejoint), "
       f"mass {mujoco.mj_getTotalmass(mjcf):.4f} kg")
-print(f"scene {SCENE.relative_to(ROOT)}: armature {arm[0]} kg m^2, "
+print(f"scene {SCENE.relative_to(ROOT)}: armature {arm[is_hip][0]} (hips, measured) / {rest[0]} (knees, ankles) kg m^2, "
       + ", ".join(f"{scene.actuator(a).name} kp {scene.actuator_gainprm[a, 0]:g} kv {-scene.actuator_biasprm[a, 2]:g}"
                   for a in range(4))
       + f" (left = right), keys {[scene.key(k).name for k in range(scene.nkey)]}")

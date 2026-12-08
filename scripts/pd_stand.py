@@ -39,7 +39,8 @@ def main():
     p.add_argument("--pose", default="stand", help="keyframe of mjcf/scene.xml to hold: stand | home | straight (default stand)")
     p.add_argument("--kp", type=float, nargs=4, metavar=GROUPS, help="stiffness [Nm/rad] per joint group (default: scene.xml)")
     p.add_argument("--kd", type=float, nargs=4, metavar=GROUPS, help="damping [Nm s/rad] per joint group (default: scene.xml)")
-    p.add_argument("--armature", type=float, help="motor armature [kg m^2] for all joints (default: scene.xml)")
+    p.add_argument("--armature", type=float, help="motor armature [kg m^2] for all joints (default: the "
+                   "hips' measured one, scene.xml's placeholder for the knees and ankles)")
     p.add_argument("--push", type=float, default=0.0, help="forward push on the body for 0.1 s at t = 1 s [N]")
     p.add_argument("--headless", action="store_true", help="no viewer: simulate --duration seconds and report")
     p.add_argument("--duration", type=float, default=5.0, help="headless simulation time [s] (default 5)")
@@ -67,11 +68,11 @@ def main():
     body = m.body("body").id
 
     print(f"pose '{args.pose}', timestep {m.opt.timestep * 1e3:g} ms, "
-          f"integrator {mujoco.mjtIntegrator(m.opt.integrator).name}, armature {m.dof_armature[vadr[0]]:g} kg m^2")
-    print(f"{'joint':16s} {'target [deg]':>12s} {'kp':>7s} {'kd':>6s} {'effort [Nm]':>11s}")
+          f"integrator {mujoco.mjtIntegrator(m.opt.integrator).name}")
+    print(f"{'joint':16s} {'target [deg]':>12s} {'kp':>7s} {'kd':>6s} {'effort [Nm]':>11s} {'armature [kg m^2]':>17s}")
     for a in range(m.nu):
         print(f"{names[a]:16s} {np.degrees(q_target[a]):12.1f} {m.actuator_gainprm[a, 0]:7.1f} "
-              f"{-m.actuator_biasprm[a, 2]:6.2f} {m.jnt_actfrcrange[jnt[a], 1]:11.0f}")
+              f"{-m.actuator_biasprm[a, 2]:6.2f} {m.jnt_actfrcrange[jnt[a], 1]:11.0f} {m.dof_armature[vadr[a]]:17.4g}")
 
     z0, min_z, max_tilt = d.qpos[2], d.qpos[2], 0.0
     max_tau = np.zeros(m.nu)
